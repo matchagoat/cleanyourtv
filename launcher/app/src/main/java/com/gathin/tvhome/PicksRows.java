@@ -145,6 +145,12 @@ final class PicksRows {
         return hasCards(target) && target.getChildAt(0).requestFocus();
     }
 
+    /** Lines the titles and first cards up with the first dock tile, whose left edge depends on the tile size. */
+    void alignStart(int px) {
+        if (px <= 0 || panel.getPaddingStart() == px) return;
+        panel.setPaddingRelative(px, panel.getPaddingTop(), panel.getPaddingEnd(), panel.getPaddingBottom());
+    }
+
     void destroy() {
         destroyed = true;
         main.removeCallbacksAndMessages(null);

@@ -770,6 +770,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // Cold start or column count > 4: the first focus can run before the grid has its final width or
             // padding, leaving the glass at the XML design size until a key is pressed.
             grid.post(this::refitGlass);
+            if (picks != null) grid.post(this::alignPicks);
         });
 
         // The wallpaper caption sits on the screen, not in the grid: fade it while the grid is scrolled away from
@@ -1926,6 +1927,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             Log.w(PicksRows.TAG, "picks off: " + e);
             picks = null;
         }
+    }
+
+    /** picks_rows: start the rows where the first dock tile starts. */
+    private void alignPicks() {
+        if (picks == null || isDestroyed()) return;
+        RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(0);
+        View card = vh == null ? null : vh.itemView.findViewById(R.id.card);
+        if (card == null || card.getWidth() <= 0) return;
+        Rect tile = new Rect(0, 0, card.getWidth(), card.getHeight());
+        root.offsetDescendantRectToMyCoords(card, tile);
+        Rect panel = new Rect(0, 0, picks.panel.getWidth(), picks.panel.getHeight());
+        root.offsetDescendantRectToMyCoords(picks.panel, panel);
+        picks.alignStart(tile.left - panel.left);
     }
 
     @Override
