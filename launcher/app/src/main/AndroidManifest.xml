@@ -29,6 +29,9 @@
     <queries>
         <!-- Fire TV: the Appstore advertises only a LAUNCHER activity, so it is added to the grid separately. -->
         <package android:name="com.amazon.venezia" />
+        <!-- picks_rows: the Filmtipps add-on's read-only picks provider. -->
+        <package android:name="com.gathin.filmtipps" />
+        <provider android:authorities="com.gathin.filmtipps.picks" />
         <!-- The standard settings handlers, so package visibility doesn't hide them and send the pills to a vendor fallback by mistake. -->
         <intent>
             <action android:name="android.settings.SETTINGS" />
