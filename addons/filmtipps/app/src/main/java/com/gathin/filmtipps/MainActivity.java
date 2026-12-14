@@ -375,6 +375,9 @@ public class MainActivity extends Activity {
         heroMeta.setText(TextUtils.join("  ·  ", meta));
         heroReason.setText(p.reason);
         heroOverview.setText(t.overview);
+        // A title on two lines leaves room for two lines of story, so the block keeps clear of the top bar.
+        heroOverview.setMaxLines(3);
+        heroTitle.post(() -> heroOverview.setMaxLines(heroTitle.getLineCount() > 1 ? 2 : 3));
         heroProviders.removeAllViews();
         List<String> mine = store.services();
         for (Provider pr : t.providers) {
