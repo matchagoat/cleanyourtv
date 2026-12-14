@@ -56,7 +56,8 @@ CLEAN="$(mktemp)"
 trap 'rm -f "$CLEAN"' EXIT
 
 if [ -n "$KEY" ]; then
-  [[ "$KEY" =~ ^[A-Za-z0-9._-]{20,400}$ ]] || { echo "that does not look like a TMDB key (letters, digits, . _ -)" >&2; exit 1; }
+  # No {m,n} bound: macOS's bash 3.2 refuses counts over 255 and then matches nothing.
+  [[ "$KEY" =~ ^[A-Za-z0-9._-]+$ ]] && [ "${#KEY}" -ge 20 ] && [ "${#KEY}" -le 400 ] || { echo "that does not look like a TMDB key (letters, digits, . _ -)" >&2; exit 1; }
   printf '%s' "$KEY" > "$CLEAN"
   send "$CLEAN" tmdb_key.txt
   echo "key: set"
