@@ -336,7 +336,9 @@ final class PicksRows {
                 host.onPickFocused();
                 View parent = (View) v.getParent().getParent();
                 if (parent instanceof HorizontalScrollView) {
-                    ((HorizontalScrollView) parent).smoothScrollTo(Math.max(0, v.getLeft() - dp(40)), 0);
+                    // The focused card lines up with the row title; cards before it scroll out of sight
+                    // instead of hanging half-cut over the screen's left edge.
+                    ((HorizontalScrollView) parent).smoothScrollTo(Math.max(0, v.getLeft() - dp(8)), 0);
                 }
             }
         });
@@ -432,7 +434,7 @@ final class PicksRows {
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setClipChildren(false);
         r.setClipToPadding(false);
-        r.setPadding(0, dp(5), dp(48), dp(5));
+        r.setPaddingRelative(dp(8), dp(5), dp(48), dp(5));
         return r;
     }
 
@@ -440,8 +442,16 @@ final class PicksRows {
         HorizontalScrollView s = new HorizontalScrollView(ctx);
         s.setHorizontalScrollBarEnabled(false);
         s.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // Clipped at its own edges (clipToPadding), so scrolled-away cards don't show left of the
+        // row. The row's start padding, pulled back by the same negative margin here, leaves room for the
+        // focused card's 1.08 zoom at the left edge.
         s.setClipChildren(false);
-        s.setClipToPadding(false);
+        s.setClipToPadding(true);
+        s.setPadding(0, 1, 0, 1);   // ViewGroup clips to padding only when some padding is set
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(-dp(8));
+        s.setLayoutParams(lp);
         s.setVisibility(View.GONE);
         s.addView(row);
         return s;
