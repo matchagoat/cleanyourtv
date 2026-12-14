@@ -340,7 +340,6 @@ final class PicksRows {
         card.setOnFocusChangeListener((v, focused) -> {
             v.setForeground(focused ? ring : null);
             v.animate().scaleX(focused ? 1.08f : 1f).scaleY(focused ? 1.08f : 1f).setDuration(150).start();
-            v.setTranslationZ(focused ? dp(6) : 0);
             if (focused) {
                 host.onPickFocused();
                 View parent = (View) v.getParent().getParent();
