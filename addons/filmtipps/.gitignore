@@ -1,0 +1,6 @@
+# Local build output, and your own film list (it holds your ratings) stay out of git.
+.gradle/
+build/
+local.properties
+/filme.csv
+/export.csv

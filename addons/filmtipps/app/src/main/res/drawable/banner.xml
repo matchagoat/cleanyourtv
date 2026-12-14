@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320x180, as Android TV banners are: three posters, the middle one lit, on near-black. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#FF0B0B0F" android:pathData="M0,0h320v180h-320z" />
+    <path android:fillColor="#FF2A2A32" android:pathData="M86,52h44v66h-44z" />
+    <path android:fillColor="#FF2A2A32" android:pathData="M190,52h44v66h-44z" />
+    <path android:fillColor="#FFFFB340" android:pathData="M134,40h52v84h-52z" />
+    <path android:fillColor="#FF0B0B0F" android:pathData="M152,68l18,14l-18,14z" />
+    <path android:fillColor="#99F5F5F7" android:pathData="M134,140h52v4h-52z" />
+</vector>
