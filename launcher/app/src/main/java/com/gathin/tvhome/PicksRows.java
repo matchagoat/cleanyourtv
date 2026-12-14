@@ -443,7 +443,9 @@ final class PicksRows {
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setClipChildren(false);
         r.setClipToPadding(false);
-        r.setPaddingRelative(dp(8), dp(5), dp(48), dp(5));
+        // A screen's width of room after the last card, so every card, the last ones too, can scroll to the row's
+        // start: the focus stays put at the left and no half card is left peeking in before it.
+        r.setPaddingRelative(dp(8), dp(5), ctx.getResources().getDisplayMetrics().widthPixels, dp(5));
         return r;
     }
 
