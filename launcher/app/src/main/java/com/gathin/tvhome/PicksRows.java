@@ -75,6 +75,8 @@ final class PicksRows {
     private final float density;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    /** Pictures on their own threads: the add-on may fetch one on demand for up to ~30 s, which must not hold up the rows. */
+    private final ExecutorService pictures = Executors.newFixedThreadPool(2);
     private final LruCache<String, Bitmap> images = new LruCache<String, Bitmap>(6 * 1024 * 1024) {
         @Override
         protected int sizeOf(String key, Bitmap value) {
@@ -160,6 +162,7 @@ final class PicksRows {
             // never registered
         }
         io.shutdownNow();
+        pictures.shutdownNow();
         images.evictAll();
     }
 
@@ -368,7 +371,7 @@ final class PicksRows {
         card.setOnClickListener(v -> open(p));
 
         if (p.image != null) {
-            io.execute(() -> {
+            pictures.execute(() -> {
                 Bitmap b = image(p.image);
                 if (b != null) main.post(() -> {
                     if (!destroyed) art.setImageBitmap(b);
