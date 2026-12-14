@@ -171,8 +171,9 @@ public class MainActivity extends Activity {
         hero.addView(heroOverview, margins(0, 8, 0, 0));
         heroProviders = new LinearLayout(this);
         hero.addView(heroProviders, margins(0, 14, 0, 0));
-        FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(dp(470), -2, Gravity.TOP);
-        hl.setMargins(dp(48), dp(84), 0, 0);
+        // Anchored above the row's label, so a two-line title or a long story grows upward, never into the row.
+        FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(dp(470), -2, Gravity.BOTTOM);
+        hl.setMargins(dp(48), 0, 0, dp(262));
         root.addView(hero, hl);
 
         // The row.
