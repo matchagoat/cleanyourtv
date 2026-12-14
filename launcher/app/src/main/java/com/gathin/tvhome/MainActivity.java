@@ -1918,7 +1918,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 public void focusDock() {
                     focusTile(lastFocused);
                 }
-            }, 0xFFFFD166);
+            }, 0xFFFFFFFF);   // white reads on any background colour a theme picks
             View wrapper = (View) grid.getParent();
             ViewGroup column = (ViewGroup) wrapper.getParent();
             column.addView(picks.panel, column.indexOfChild(wrapper) + 1, new LinearLayout.LayoutParams(
