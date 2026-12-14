@@ -161,5 +161,6 @@
     <!-- picks_rows: the two rows of film and series picks from the Filmtipps add-on. -->
     <string name="picks_for_app">For you on %1$s</string>
     <string name="picks_everywhere">For you everywhere</string>
+    <string name="picks_none">No picks on %1$s yet</string>
     <string name="picks_not_mine">%1$s · no subscription</string>
 </resources>

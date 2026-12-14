@@ -58,6 +58,8 @@ final class PicksRows {
     static final Uri PICKS = Uri.parse("content://com.gathin.filmtipps.picks/picks");
     private static final int APP_LIMIT = 6;
     private static final int ALL_LIMIT = 8;
+    private static final int CARD_W = 128;
+    private static final int CARD_H = 72;
 
     private static final class Pick {
         String title;
@@ -99,7 +101,7 @@ final class PicksRows {
         this.density = ctx.getResources().getDisplayMetrics().density;
         panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(48), 0, 0, dp(10));
+        panel.setPadding(dp(48), dp(14), 0, dp(30));
         panel.setClipChildren(false);
         panel.setClipToPadding(false);
         panel.setVisibility(View.GONE);
@@ -108,6 +110,7 @@ final class PicksRows {
         allTitle = title(accent);
         allTitle.setText(R.string.picks_everywhere);
         allRow = row();
+        appRow.addView(placeholder(""));
         panel.addView(appTitle);
         panel.addView(scroller(appRow));
         panel.addView(allTitle);
@@ -138,8 +141,8 @@ final class PicksRows {
     /** Down from the dock: focus the first card. False when there is none, so the key stays where it was. */
     boolean focusFirst() {
         if (panel.getVisibility() != View.VISIBLE) return false;
-        LinearLayout target = appRow.getChildCount() > 0 ? appRow : allRow;
-        return target.getChildCount() > 0 && target.getChildAt(0).requestFocus();
+        LinearLayout target = hasCards(appRow) ? appRow : allRow;
+        return hasCards(target) && target.getChildAt(0).requestFocus();
     }
 
     void destroy() {
@@ -172,11 +175,7 @@ final class PicksRows {
     private void reloadAppRow() {
         final String pkg = appPackage;
         final String name = appName;
-        if (pkg == null) {
-            appTitle.setVisibility(View.GONE);
-            ((View) appRow.getParent()).setVisibility(View.GONE);
-            return;
-        }
+        if (pkg == null) return;
         int gen = ++generation;
         io.execute(() -> {
             List<Pick> picks = query(PICKS.buildUpon().appendQueryParameter("package", pkg)
@@ -184,19 +183,22 @@ final class PicksRows {
             main.post(() -> {
                 if (destroyed || gen != generation || !pkg.equals(appPackage)) return;
                 appTitle.setText(ctx.getString(R.string.picks_for_app, name));
-                boolean any = picks != null && !picks.isEmpty();
-                appTitle.setVisibility(any ? View.VISIBLE : View.GONE);
-                ((View) appRow.getParent()).setVisibility(any ? View.VISIBLE : View.GONE);
                 fill(appRow, picks, true);
+                // The row keeps its height when an app has no picks, so the dock above it never jumps.
+                if (appRow.getChildCount() == 0) appRow.addView(placeholder(ctx.getString(R.string.picks_none, name)));
                 updateVisibility();
             });
         });
     }
 
     private void updateVisibility() {
-        boolean any = appRow.getChildCount() > 0 || allRow.getChildCount() > 0;
-        allTitle.setVisibility(allRow.getChildCount() > 0 ? View.VISIBLE : View.GONE);
-        ((View) allRow.getParent()).setVisibility(allRow.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+        // Shown as a whole or not at all: the add-on answered with picks for the everywhere row. Both rows keep
+        // their place either way, so the dock and its glass never move while the focus walks the dock.
+        boolean any = allRow.getChildCount() > 0;
+        appTitle.setVisibility(View.VISIBLE);
+        ((View) appRow.getParent()).setVisibility(View.VISIBLE);
+        allTitle.setVisibility(View.VISIBLE);
+        ((View) allRow.getParent()).setVisibility(View.VISIBLE);
         // Leaving a card that is about to disappear would strand focus: hand it back to the dock first.
         if (!any && panel.hasFocus()) host.focusDock();
         panel.setVisibility(any ? View.VISIBLE : View.GONE);
@@ -268,7 +270,7 @@ final class PicksRows {
 
     private View card(Pick p, boolean firstRow, boolean firstCard) {
         FrameLayout card = new FrameLayout(ctx);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(144), dp(81));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(CARD_W), dp(CARD_H));
         lp.setMarginEnd(dp(12));
         card.setLayoutParams(lp);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -342,8 +344,7 @@ final class PicksRows {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             ViewGroup row = (ViewGroup) v.getParent();
             int index = row.indexOfChild(v);
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP && (firstRow || appRow.getChildCount() == 0
-                    || ((View) appRow.getParent()).getVisibility() != View.VISIBLE)) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP && (firstRow || !hasCards(appRow))) {
                 host.focusDock();
                 return true;
             }
@@ -369,8 +370,23 @@ final class PicksRows {
         return card;
     }
 
+    private static boolean hasCards(LinearLayout row) {
+        return row.getChildCount() > 0 && row.getChildAt(0).isFocusable();
+    }
+
+    /** The first row's stand-in while the focused app has no picks: same height, not focusable. */
+    private View placeholder(String text) {
+        TextView t = new TextView(ctx);
+        t.setText(text);
+        t.setTextColor(Color.argb(150, 255, 255, 255));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(CARD_H)));
+        return t;
+    }
+
     private boolean focusIn(LinearLayout row, int index) {
-        if (row.getChildCount() == 0) return true;
+        if (!hasCards(row)) return true;
         row.getChildAt(Math.min(index, row.getChildCount() - 1)).requestFocus();
         return true;
     }

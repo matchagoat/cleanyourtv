@@ -1918,6 +1918,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             ViewGroup column = (ViewGroup) wrapper.getParent();
             column.addView(picks.panel, column.indexOfChild(wrapper) + 1, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            // The panel's height settles once the add-on answers: fit the glass to the dock tile's new place.
+            picks.panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (t != ot || b != ob) grid.post(this::refitGlass);
+            });
         } catch (RuntimeException e) {
             Log.w(PicksRows.TAG, "picks off: " + e);
             picks = null;

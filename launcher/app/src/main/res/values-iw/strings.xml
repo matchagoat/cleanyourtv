@@ -154,5 +154,6 @@
     <string name="clock_format_24">24 שעות</string>
     <string name="picks_for_app">בשבילך ב־%1$s</string>
     <string name="picks_everywhere">בשבילך בכל מקום</string>
+    <string name="picks_none">עדיין אין המלצות ב־%1$s</string>
     <string name="picks_not_mine">%1$s · ללא מנוי</string>
 </resources>
