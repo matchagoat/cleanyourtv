@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
                 List<Recommender.Pick> p = engine.refresh(tmdb, mine,
                         what -> main.post(() -> { if (picks.isEmpty()) setStatus(what); }));
                 prefs.edit().putLong("refreshed", System.currentTimeMillis()).apply();
-                prefetch(p);
+                prefetch();
                 PicksProvider.changed(this);
                 main.post(() -> {
                     busy = false;
@@ -247,13 +247,16 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Downloads the pictures Home's rows use (PicksProvider's *_uri columns), as Home itself can't go online. */
-    private void prefetch(List<Recommender.Pick> list) {
-        Images.Done ignore = b -> { };
-        for (int i = 0; i < list.size() && i < 20; i++) {
-            Title t = list.get(i).title;
-            if (t.poster != null) images.load(t.poster, "w342", ignore);
-            if (t.backdrop != null) images.load(t.backdrop, "w780", ignore);
+    /**
+     * Downloads the pictures Home's rows use (PicksProvider's *_uri columns), as Home itself can't go online. Runs on
+     * the refresh thread, before Home is told the list changed, and covers every pick in every service's row, not
+     * only the ones this screen shows.
+     */
+    private void prefetch() {
+        for (Recommender.Pick p : engine.rank(false)) {
+            Title t = p.title;
+            if (t.poster != null) Images.download(getCacheDir(), Tmdb.IMAGES + "w342" + t.poster);
+            if (t.backdrop != null) Images.download(getCacheDir(), Tmdb.IMAGES + "w780" + t.backdrop);
         }
     }
 

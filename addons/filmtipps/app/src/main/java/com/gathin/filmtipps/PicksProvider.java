@@ -23,8 +23,9 @@ import java.util.List;
  *
  *   content://com.gathin.filmtipps.picks/image/w342/<path>         a poster or backdrop this app has already
  *                                                                  downloaded (the *_uri columns), so a launcher
- *                                                                  without network can show it; not yet there:
- *                                                                  FileNotFoundException, try again later
+ *                                                                  without network can show it; one not cached yet
+ *                                                                  is fetched by this app first (blocking, up to
+ *                                                                  ~30 s); FileNotFoundException when offline
  *
  * Columns: see {@link #COLUMNS}. One row per pick. providers and packages are joined with "|"; packages are the
  * installed TV apps for those services, in the same order, empty where none is installed. open_intent is an
@@ -94,7 +95,9 @@ public class PicksProvider extends ContentProvider {
                     t.poster == null ? null : Tmdb.IMAGES + "w342" + t.poster,
                     t.backdrop == null ? null : Tmdb.IMAGES + "w1280" + t.backdrop,
                     t.poster == null ? null : "content://" + AUTHORITY + "/image/w342" + t.poster,
-                    t.backdrop == null ? null : "content://" + AUTHORITY + "/image/w780" + t.backdrop,
+                    // No backdrop on TMDB: the poster, so a 16:9 card still has a picture to crop.
+                    t.backdrop != null ? "content://" + AUTHORITY + "/image/w780" + t.backdrop
+                            : t.poster == null ? null : "content://" + AUTHORITY + "/image/w342" + t.poster,
                     String.join("|", names), String.join("|", pkgs), isMine ? 1 : 0,
                     open.toUri(Intent.URI_INTENT_SCHEME),
             });
@@ -124,8 +127,10 @@ public class PicksProvider extends ContentProvider {
                 || !seg.get(1).matches("w342|w780|w1280") || !seg.get(2).matches("[A-Za-z0-9_-]+\\.(jpg|png)")) {
             throw new java.io.FileNotFoundException(String.valueOf(uri));
         }
-        File f = Images.file(c.getCacheDir(), Tmdb.IMAGES + seg.get(1) + "/" + seg.get(2));
-        if (!f.isFile()) throw new java.io.FileNotFoundException("not downloaded yet: " + uri);
+        // Not downloaded yet (the app was closed before its prefetch, or the cache was cleared): fetch it now. This
+        // runs in this app, which may go online, on a binder thread; Home itself stays offline.
+        File f = Images.download(c.getCacheDir(), Tmdb.IMAGES + seg.get(1) + "/" + seg.get(2));
+        if (f == null) throw new java.io.FileNotFoundException("not available: " + uri);
         return android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
     }
 

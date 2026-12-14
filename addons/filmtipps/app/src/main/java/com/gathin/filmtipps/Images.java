@@ -75,26 +75,40 @@ final class Images {
         return new File(new File(cacheDir, "img"), Integer.toHexString(url.hashCode()) + ".jpg");
     }
 
-    private Bitmap fetch(String url) {
-        File f = new File(dir, Integer.toHexString(url.hashCode()) + ".jpg");
-        if (!f.isFile()) {
-            File tmp = new File(dir, f.getName() + ".tmp");
+    /**
+     * The picture on disk, downloaded first if it isn't there yet; null when that fails. Blocking: call it off the
+     * main thread. Used by the row, by the prefetch after a refresh and by PicksProvider when Home asks for one.
+     */
+    static File download(File cacheDir, String url) {
+        File f = file(cacheDir, url);
+        if (f.isFile()) return f;
+        f.getParentFile().mkdirs();
+        File tmp = new File(f.getParentFile(), f.getName() + "." + Thread.currentThread().getId() + ".tmp");
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(10_000);
+            c.setReadTimeout(20_000);
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                c.setConnectTimeout(10_000);
-                c.setReadTimeout(20_000);
+                if (c.getResponseCode() != 200) return null;
                 try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
                     byte[] buf = new byte[16384];
                     for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-                } finally {
-                    c.disconnect();
                 }
-                if (!tmp.renameTo(f)) return null;
-            } catch (IOException e) {
-                tmp.delete();
-                return null;
+            } finally {
+                c.disconnect();
             }
+            if (!tmp.renameTo(f) && !f.isFile()) return null;
+            return f;
+        } catch (IOException e) {
+            return null;
+        } finally {
+            tmp.delete();
         }
+    }
+
+    private Bitmap fetch(String url) {
+        File f = download(dir.getParentFile(), url);
+        if (f == null) return null;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inPreferredConfig = Bitmap.Config.RGB_565;
         return BitmapFactory.decodeFile(f.getPath(), o);
