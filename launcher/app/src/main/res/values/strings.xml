@@ -158,4 +158,9 @@
     <string name="clock_format_system">System</string>
     <string name="clock_format_12">12-hour</string>
     <string name="clock_format_24">24-hour</string>
+    <!-- picks_rows: the two rows of film and series picks from the Filmtipps add-on. -->
+    <string name="picks_for_app">For you on %1$s</string>
+    <string name="picks_everywhere">For you everywhere</string>
+    <string name="picks_none">No picks on %1$s yet</string>
+    <string name="picks_not_mine">%1$s · no subscription</string>
 </resources>

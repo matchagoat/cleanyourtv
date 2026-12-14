@@ -53,6 +53,7 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -143,6 +144,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private AppAdapter adapter;
     private RecyclerView grid;
+    /** picks_rows: the film and series rows under the dock, or null while the switch is off. */
+    private PicksRows picks;
     private FrameLayout root;
     private WallpaperPlayer wallpaperPlayer;
     private GlassView glass;
@@ -608,6 +611,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         lunarOffset = Lunar.offsetFor(cfg.lunarUtcOffset, Locale.getDefault());
         if (lunar) lunarDate.setVisibility(View.VISIBLE);
         greetingName = cfg.greetingName;
+        if (cfg.boldHeader) boldHeader();
         if (cfg.dateBelowClock) moveDateBelowClock();
         if (cfg.dateBelowClock && cfg.iconOnlyButtons && !cfg.topMenu
                 && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
@@ -714,6 +718,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Order savedOrder = Order.load(Order.file(this));
         adapter.setSavedOrder(Order.ranks(savedOrder, dockApps), Order.docked(savedOrder, dockApps));
         grid.setAdapter(adapter);
+        if (cfg.picksRows) attachPicks();
 
         // tvOS layout: push the dock row towards the bottom of the screen, leaving room for
         // rows_below_dock grid rows under it; the rest of the grid stays below until you press Down.
@@ -735,9 +740,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (MainActivity.this.dockRow && cfg.dockTitle && rowsBelowDock > 0) want = Math.max(want, (int) (AppAdapter.TITLE_ROOM_DP * density));
             // No dock to push down: the grid starts at the top, with room for the first row's zoom and glass.
             if (!MainActivity.this.dockRow) want = (int) (AppAdapter.TOP_ROOM_DP * density);
+            // picks_rows: the panel under the grid already took its share, so the row sits at the grid's bottom
+            // edge, just above the picks; the library's shelf clearance would push it out of sight.
+            if (picks != null) want = Math.max((int) (AppAdapter.TOP_ROOM_DP * density),
+                    h - dockRow - (int) (AppAdapter.BOTTOM_ROOM_DP * density));
             // A single row never shows the names under its tiles (the title above the row names the app), so the
             // 7dp gap and 22dp label item_app.xml keeps for them would only lift the row: sit it that much lower.
             if (singleRow && !cfg.alwaysShowNames) want += (int) (29 * density);
+            // picks_rows: the grid's wrapper clips at the grid's bottom edge, just above the picks, and the dock band
+            // reaches its even padding below the tiles: lift the row so the band's lower edge and corners are not
+            // cut flat with the wallpaper showing where they should be.
+            if (picks != null) want = Math.max((int) (AppAdapter.TOP_ROOM_DP * density), want - (int) (14 * density));
             if (grid.getPaddingTop() != want) {
                 grid.setPadding(grid.getPaddingLeft(), want, grid.getPaddingRight(), grid.getPaddingBottom());
                 // A vertical grid parks the dock on the new padding line by scrolling (onTileFocused); a sideways
@@ -761,6 +774,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // Cold start or column count > 4: the first focus can run before the grid has its final width or
             // padding, leaving the glass at the XML design size until a key is pressed.
             grid.post(this::refitGlass);
+            if (picks != null) grid.post(this::alignPicks);
         });
 
         // The wallpaper caption sits on the screen, not in the grid: fade it while the grid is scrolled away from
@@ -1443,6 +1457,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         RemoteKeys.release(this);
         cancelHoldOk();
         if (gameDay != null) gameDay.shutdown();
+        if (picks != null) picks.destroy();
         unregisterReceiver(packageReceiver);
         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
         if (waitingForStorage) {
@@ -1871,10 +1886,71 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         appLibrary.show();
     }
 
+    /** bold_header: Outfit Bold for the clock, Medium for the date, larger and in mixed case. */
+    private void boldHeader() {
+        try {
+            TextView clock = findViewById(R.id.clock);
+            clock.setTypeface(getResources().getFont(R.font.outfit_bold));
+            clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 68);
+            clock.setLetterSpacing(-0.03f);
+            TextView date = findViewById(R.id.date);
+            date.setTypeface(getResources().getFont(R.font.outfit_medium));
+            date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            date.setAllCaps(false);
+            date.setLetterSpacing(0f);
+            date.setTextColor(0xE6FFFFFF);
+            findViewById(R.id.clockDivider).setVisibility(View.GONE);
+        } catch (RuntimeException e) {
+            Log.w("TvHome", "bold_header: " + e);
+        }
+    }
+
+    /** picks_rows: the panel goes under the grid's wrapper, in the same column, so the dock sits right above it. */
+    private void attachPicks() {
+        try {
+            picks = new PicksRows(this, new PicksRows.Host() {
+                @Override
+                public void onPickFocused() {
+                    hideGlass();
+                }
+
+                @Override
+                public void focusDock() {
+                    focusTile(lastFocused);
+                }
+            }, 0xFFFFFFFF);   // white reads on any background colour a theme picks
+            View wrapper = (View) grid.getParent();
+            ViewGroup column = (ViewGroup) wrapper.getParent();
+            column.addView(picks.panel, column.indexOfChild(wrapper) + 1, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            // The panel's height settles once the add-on answers: fit the glass to the dock tile's new place.
+            picks.panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (t != ot || b != ob) grid.post(this::refitGlass);
+            });
+        } catch (RuntimeException e) {
+            Log.w(PicksRows.TAG, "picks off: " + e);
+            picks = null;
+        }
+    }
+
+    /** picks_rows: start the rows where the first dock tile starts. */
+    private void alignPicks() {
+        if (picks == null || isDestroyed()) return;
+        RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(0);
+        View card = vh == null ? null : vh.itemView.findViewById(R.id.card);
+        if (card == null || card.getWidth() <= 0) return;
+        Rect tile = new Rect(0, 0, card.getWidth(), card.getHeight());
+        root.offsetDescendantRectToMyCoords(card, tile);
+        Rect panel = new Rect(0, 0, picks.panel.getWidth(), picks.panel.getHeight());
+        root.offsetDescendantRectToMyCoords(picks.panel, panel);
+        picks.alignStart(tile.left - panel.left);
+    }
+
     @Override
     public void onTileFocused(int position, View card) {
         lastFocused = position;
         lastFocusedKey = adapter.keyAt(position);
+        if (picks != null) picks.setApp(adapter.packageAt(position), adapter.labelAt(position));
         // Focus restored before the first layout (cold start): the tile has no size yet, and the glass
         // would be sized to 2*pad. Run again once the tile is laid out.
         if (card.getWidth() == 0) {
@@ -2511,7 +2587,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // One row: Up leaves for the top bar, Down has nowhere to go, and Left/Right walk the whole row,
             // stopping at its two ends (the default focus search scrolls the row to the next tile).
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return false;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return true;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (picks != null) picks.focusFirst();
+                return true;
+            }
             boolean forward = rtlAppGrid ? keyCode == KeyEvent.KEYCODE_DPAD_LEFT : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
             int last = adapter.focusablePosition(count - 1);
             if (forward && position >= last) {

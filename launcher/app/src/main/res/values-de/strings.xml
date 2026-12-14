@@ -124,4 +124,8 @@
     <string name="clock_format_system">System</string>
     <string name="clock_format_12">12 Stunden</string>
     <string name="clock_format_24">24 Stunden</string>
+    <string name="picks_for_app">Für dich bei %1$s</string>
+    <string name="picks_everywhere">Für dich überall</string>
+    <string name="picks_none">Noch keine Tipps bei %1$s</string>
+    <string name="picks_not_mine">%1$s · kein Abo</string>
 </resources>
