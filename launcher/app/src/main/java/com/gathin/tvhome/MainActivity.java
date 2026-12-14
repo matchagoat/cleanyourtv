@@ -611,6 +611,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         lunarOffset = Lunar.offsetFor(cfg.lunarUtcOffset, Locale.getDefault());
         if (lunar) lunarDate.setVisibility(View.VISIBLE);
         greetingName = cfg.greetingName;
+        if (cfg.boldHeader) boldHeader();
         if (cfg.dateBelowClock) moveDateBelowClock();
         if (cfg.dateBelowClock && cfg.iconOnlyButtons && !cfg.topMenu
                 && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
@@ -739,6 +740,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (MainActivity.this.dockRow && cfg.dockTitle && rowsBelowDock > 0) want = Math.max(want, (int) (AppAdapter.TITLE_ROOM_DP * density));
             // No dock to push down: the grid starts at the top, with room for the first row's zoom and glass.
             if (!MainActivity.this.dockRow) want = (int) (AppAdapter.TOP_ROOM_DP * density);
+            // picks_rows: the panel under the grid already took its share, so the row sits at the grid's bottom
+            // edge, just above the picks; the library's shelf clearance would push it out of sight.
+            if (picks != null) want = Math.max((int) (AppAdapter.TOP_ROOM_DP * density),
+                    h - dockRow - (int) (AppAdapter.BOTTOM_ROOM_DP * density));
             // A single row never shows the names under its tiles (the title above the row names the app), so the
             // 7dp gap and 22dp label item_app.xml keeps for them would only lift the row: sit it that much lower.
             if (singleRow && !cfg.alwaysShowNames) want += (int) (29 * density);
@@ -1874,6 +1879,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }, libraryExcludedApps);
         openPopup = appLibrary.popup;
         appLibrary.show();
+    }
+
+    /** bold_header: Outfit Bold for the clock, Medium for the date, larger and in mixed case. */
+    private void boldHeader() {
+        try {
+            TextView clock = findViewById(R.id.clock);
+            clock.setTypeface(getResources().getFont(R.font.outfit_bold));
+            clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 68);
+            clock.setLetterSpacing(-0.03f);
+            TextView date = findViewById(R.id.date);
+            date.setTypeface(getResources().getFont(R.font.outfit_medium));
+            date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            date.setAllCaps(false);
+            date.setLetterSpacing(0f);
+            date.setTextColor(0xE6FFFFFF);
+            findViewById(R.id.clockDivider).setVisibility(View.GONE);
+        } catch (RuntimeException e) {
+            Log.w("TvHome", "bold_header: " + e);
+        }
     }
 
     /** picks_rows: the panel goes under the grid's wrapper, in the same column, so the dock sits right above it. */

@@ -341,6 +341,9 @@
          "Für dich überall"), read offline from the Filmtipps add-on (com.gathin.filmtipps). Nothing shows without
          the add-on. Best with single_row. Also "picks_rows" in a theme's config.json. -->
     <bool name="picks_rows">false</bool>
+    <!-- true: the clock and date in Outfit Bold and Medium, larger, the date in mixed case: a chunkier,
+         rounder header. Also "bold_header" in a theme's config.json. -->
+    <bool name="bold_header">false</bool>
     <!-- With single_row, the band runs behind every app in the row, apps installed later included, instead of
          the dock apps only. Can also be set with "dock_band_all" in a theme. -->
     <bool name="dock_band_all">false</bool>

@@ -293,6 +293,8 @@ final class Config {
      * (config.xml, picks_rows). Off by default; nothing shows when the add-on is not installed.
      */
     boolean picksRows;
+    /** A heavier, larger clock and date in Outfit Bold, for a chunkier header (config.xml, bold_header). Bold is a static Latin subset (res/font/outfit_bold.ttf, 28 KB). */
+    boolean boldHeader;
 
     private Config(List<String> dockApps, boolean fillDock, List<String> hiddenApps, List<String> libraryApps, List<String> libraryExcludedApps, String liveTvPackage,
                    String liveTvAction, String liveTvInputId, Map<String, String> launchActions, Map<String, String> appLabels,
@@ -761,6 +763,8 @@ final class Config {
                 settingsKeyClearTask, settingsButtonPanel);
         boolean picksRows = res.getBoolean(R.bool.picks_rows);
         config.picksRows = json == null ? picksRows : bool(json, "picks_rows", picksRows);
+        boolean boldHeader = res.getBoolean(R.bool.bold_header);
+        config.boldHeader = json == null ? boldHeader : bool(json, "bold_header", boldHeader);
         return config;
     }
 

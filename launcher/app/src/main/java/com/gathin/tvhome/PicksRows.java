@@ -99,7 +99,7 @@ final class PicksRows {
         this.density = ctx.getResources().getDisplayMetrics().density;
         panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(48), 0, 0, dp(18));
+        panel.setPadding(dp(48), 0, 0, dp(10));
         panel.setClipChildren(false);
         panel.setClipToPadding(false);
         panel.setVisibility(View.GONE);
@@ -268,8 +268,8 @@ final class PicksRows {
 
     private View card(Pick p, boolean firstRow, boolean firstCard) {
         FrameLayout card = new FrameLayout(ctx);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(176), dp(99));
-        lp.setMarginEnd(dp(14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(144), dp(81));
+        lp.setMarginEnd(dp(12));
         card.setLayoutParams(lp);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{tint(p.title, 0.42f), tint(p.title, 0.14f)});
@@ -292,12 +292,12 @@ final class PicksRows {
         View scrim = new View(ctx);
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{Color.argb(220, 0, 0, 0), Color.argb(0, 0, 0, 0)}));
-        card.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60), Gravity.BOTTOM));
+        card.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.BOTTOM));
 
         TextView title = new TextView(ctx);
         title.setText(p.title);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -406,7 +406,7 @@ final class PicksRows {
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(12), 0, dp(8));
+        t.setPadding(0, dp(6), 0, dp(2));
         t.setVisibility(View.GONE);
         return t;
     }
@@ -416,7 +416,7 @@ final class PicksRows {
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setClipChildren(false);
         r.setClipToPadding(false);
-        r.setPadding(0, dp(6), dp(48), dp(6));
+        r.setPadding(0, dp(5), dp(48), dp(5));
         return r;
     }
 
